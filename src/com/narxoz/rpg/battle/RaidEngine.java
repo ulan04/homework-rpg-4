@@ -14,20 +14,55 @@ public class RaidEngine {
     }
 
     public RaidResult runRaid(CombatNode teamA, CombatNode teamB, Skill teamASkill, Skill teamBSkill) {
-        // TODO: Validate inputs (null checks, alive checks, required skills).
-        // TODO: Implement round-based simulation:
-        // 1) Team A casts on Team B
-        // 2) Team B casts on Team A (if still alive)
-        // 3) Track rounds and log each step
-        // 4) Stop when one team is defeated (or max rounds reached)
-        //
-        // Optional extension:
-        // Use random for critical strikes or other deterministic events.
-        // Example: boolean critA = random.nextInt(100) < 10;
         RaidResult result = new RaidResult();
-        result.setRounds(0);
-        result.setWinner("TBD");
-        result.addLine("TODO: implement raid simulation");
+
+        if (teamA == null || teamB == null || teamASkill == null || teamBSkill == null) {
+            result.setRounds(0);
+            result.setWinner("Invalid");
+            result.addLine("Invalid input: null parameter");
+            return result;
+        }
+
+        int round = 0;
+        while (teamA.isAlive() && teamB.isAlive()) {
+            round++;
+            result.addLine("Round " + round + " start");
+
+            if (teamA.isAlive()) {
+                int before = teamB.getHealth();
+                teamASkill.cast(teamB);
+                int after = teamB.getHealth();
+                int dealt = Math.max(0, before - after);
+                result.addLine("Team A uses " + teamASkill.getSkillName() + " (" + teamASkill.getEffectName() + ") dealing " + dealt + " damage to Team B");
+            }
+
+            if (!teamB.isAlive()) {
+                break;
+            }
+
+            if (teamB.isAlive()) {
+                int before = teamA.getHealth();
+                teamBSkill.cast(teamA);
+                int after = teamA.getHealth();
+                int dealt = Math.max(0, before - after);
+                result.addLine("Team B uses " + teamBSkill.getSkillName() + " (" + teamBSkill.getEffectName() + ") dealing " + dealt + " damage to Team A");
+            }
+
+            if (round >= 100) {
+                result.addLine("Reached max rounds, ending battle.");
+                break;
+            }
+        }
+
+        result.setRounds(round);
+        if (teamA.isAlive() && !teamB.isAlive()) {
+            result.setWinner("Team A");
+        } else if (!teamA.isAlive() && teamB.isAlive()) {
+            result.setWinner("Team B");
+        } else {
+            result.setWinner("Draw");
+        }
+
         return result;
     }
 }
